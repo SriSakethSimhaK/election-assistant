@@ -14,7 +14,7 @@ Understanding the election process can be overwhelming for first-time voters and
 
 ## Solution
 
-The Interactive Election Assistant solves this by providing a guided, wizard-like experience. Instead of static text walls, users answer simple questions to receive customized, actionable steps for their specific situation.
+The Interactive Election Assistant solves this by providing a guided, wizard-like experience. Instead of static text walls, users answer simple questions to receive customized, actionable steps for their specific situation. It also adapts dynamically based on user inputs such as country, eligibility, and registration status.
 
 ## Key Highlights
 
@@ -23,6 +23,24 @@ The Interactive Election Assistant solves this by providing a guided, wizard-lik
 * Visual progress tracking
 * Checklist-based interaction
 * Decision-driven navigation logic
+* Country-adaptive flow (India + generic support)
+* Back navigation support for improved usability
+* Lightweight Q&A assistant for user queries
+
+## Country Support
+
+The application primarily demonstrates the Indian election process as a reference model.
+
+It also supports a generalized flow for other countries, providing common election steps such as registration, identity verification, and voting procedures.
+
+This ensures adaptability across different regions.
+
+## User Experience Enhancements
+
+* Back navigation allows users to correct inputs easily
+* Session persistence restores progress on reload
+* Interactive Q&A panel helps users resolve doubts instantly
+* Structured step-by-step guidance improves clarity
 
 ## Decision Logic
 

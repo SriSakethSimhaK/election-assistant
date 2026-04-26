@@ -13,10 +13,11 @@
     <header class="app-header">
         <div class="logo">
             <span class="icon">🗳️</span>
-            <h1 data-i18n="appTitle">Election Assistant</h1>
+            <h1 data-i18n="appTitle">CivicAI – Election Assistant</h1>
         </div>
         <div class="controls">
-            <select id="languageSelector" class="lang-select">
+            <button id="backBtn" class="btn-secondary btn-small" onclick="window.app.goBack()" disabled aria-label="Go back">← Back</button>
+            <select id="languageSelector" class="lang-select" aria-label="Language Selector">
                 <option value="en">English</option>
                 <option value="hi">हिंदी (Hindi)</option>
             </select>
@@ -55,9 +56,29 @@
                 </div>
             </div>
         </div>
+
+        <!-- Chat Widget -->
+        <div class="chat-widget">
+            <h3>Ask a Question</h3>
+            <form onsubmit="window.app.handleQuery(event)" class="chat-form">
+                <input type="text" id="chatInput" placeholder="Ask your question..." aria-label="Ask a question">
+                <button type="submit" class="btn-primary btn-small">Ask</button>
+            </form>
+            <div id="chatResponse" class="chat-response hidden"></div>
+        </div>
     </main>
 
     <!-- Templates for dynamic rendering -->
+    <template id="tpl-askCountry">
+        <div class="card fade-in">
+            <h2 data-i18n="askCountryTitle">Select your country</h2>
+            <p data-i18n="askCountryText">Where are you voting?</p>
+            <div class="button-group horizontal">
+                <button class="btn-primary" aria-label="India" onclick="window.app.handleInput('country', 'india', this)" data-i18n="countryIndia">India</button>
+                <button class="btn-secondary" aria-label="Other" onclick="window.app.handleInput('country', 'other', this)" data-i18n="countryOther">Other</button>
+            </div>
+        </div>
+    </template>
     <template id="tpl-askAge">
         <div class="card fade-in">
             <h2 data-i18n="askAgeTitle">Let's check your eligibility</h2>
@@ -254,6 +275,52 @@
             <h2 data-i18n="completeTitle">Journey Complete!</h2>
             <p data-i18n="completeText">You are fully prepared for the upcoming elections. Remember, every vote counts!</p>
             <button class="btn-secondary mt-1rem" aria-label="Start over journey" onclick="window.app.resetJourney(event)" data-i18n="startOver">Start Over</button>
+        </div>
+    </template>
+
+    <template id="tpl-generalizedGuide">
+        <div class="card guide-card fade-in">
+            <h2>Registration & Voting Guide</h2>
+            <p>Follow these generic steps to register and vote:</p>
+            
+            <ul class="checklist details-checklist">
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span><strong>Step 1: Register on Official Portal</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li><strong>What:</strong> Visit your country's official election website.</li>
+                        <li><strong>Why:</strong> Required to establish your voting eligibility.</li>
+                        <li><strong>Tip:</strong> Keep your ID handy.</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span><strong>Step 2: Provide Valid Government ID</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li><strong>What:</strong> Submit required identity and address proofs.</li>
+                        <li><strong>Why:</strong> Prevents voter fraud.</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span><strong>Step 3: Visit Polling Station</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li><strong>What:</strong> Go to your designated polling booth on election day.</li>
+                        <li><strong>Why:</strong> Cast your vote safely in person.</li>
+                        <li><strong>Tip:</strong> Reach early.</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <div class="button-group mt-1rem">
+                <button class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney">Complete Journey</button>
+            </div>
         </div>
     </template>
 

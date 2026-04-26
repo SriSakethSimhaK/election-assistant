@@ -5,11 +5,13 @@
 
 // Global User State
 let userState = {
+    country: null,
     age: null,
     isCitizen: null,
     isRegistered: null,
     currentStep: 'welcome'
 };
+let historyStack = [];
 
 const savedState = localStorage.getItem("electionAssistantState");
 if (savedState) {
@@ -31,6 +33,10 @@ const translations = {
         askAgeText: "Are you 18 years of age or older?",
         yes: "Yes",
         no: "No",
+        askCountryTitle: "Select your country",
+        askCountryText: "Where are you voting?",
+        countryIndia: "India",
+        countryOther: "Other",
         askCitizenTitle: "Citizenship Check",
         askCitizenText: "Are you a citizen of this country?",
         askRegisteredTitle: "Voter Registration",
@@ -138,11 +144,14 @@ let currentLang = 'en';
  * decideNextStep determines the next logical UI state based on current user inputs.
  */
 function decideNextStep(user) {
+    if (user.country === null) return "askCountry";
     if (user.age === null) return "askAge";
     if (user.age < 18) return "notEligible";
     
     if (user.isCitizen === null) return "askCitizen";
     if (!user.isCitizen) return "notEligible";
+    
+    if (user.country === 'other') return "generalizedGuide";
     
     if (user.isRegistered === null) return "askRegistered";
     if (!user.isRegistered) return "registrationGuide";
@@ -156,11 +165,46 @@ function getApplicationStatus() {
     return "Approved";
 }
 
+function pushHistory() {
+    historyStack.push(JSON.parse(JSON.stringify(userState)));
+    updateBackButton();
+}
+
+function goBack() {
+    if (historyStack.length === 0) return;
+    userState = historyStack.pop();
+    saveUserProgress(userState);
+    
+    if (userState.currentStep === 'welcome') {
+        const mainPanel = document.getElementById('mainPanel');
+        mainPanel.innerHTML = '';
+        const welcomeCard = document.createElement('div');
+        welcomeCard.innerHTML = `<div class="card fade-in" id="welcomeCard"><h2 data-i18n="welcomeTitle">Welcome to Your Election Assistant</h2><p data-i18n="welcomeText">Get ready for upcoming elections. We will guide you step-by-step through checking your eligibility, registering to vote, and the voting process itself.</p><div class="button-group"><button id="startJourneyBtn" class="btn-primary" data-i18n="startJourney">Start My Voting Journey</button></div></div>`;
+        mainPanel.appendChild(welcomeCard);
+        document.getElementById('startJourneyBtn').addEventListener('click', startJourney);
+        updateProgressBar('welcome');
+        applyTranslations();
+    } else {
+        renderStep(userState.currentStep);
+        updateProgressBar(userState.currentStep);
+        applyTranslations();
+    }
+    updateBackButton();
+}
+
+function updateBackButton() {
+    const backBtn = document.getElementById('backBtn');
+    if (backBtn) {
+        backBtn.disabled = historyStack.length === 0;
+    }
+}
+
 /**
  * Handles user input, updates state, and advances the flow.
  */
 function handleInput(field, value, btnElement) {
     if (btnElement) btnElement.disabled = true; // UX Micro-polish
+    pushHistory();
     userState[field] = value;
     saveUserProgress(userState);
     advanceFlow();
@@ -259,12 +303,16 @@ function updateProgressBar(step) {
 
 function startJourney(e) {
     if (e && e.target) e.target.disabled = true;
+    pushHistory();
     advanceFlow();
 }
 
 function resetJourney(e) {
     if (e && e.target) e.target.disabled = true;
+    historyStack = [];
+    updateBackButton();
     userState = {
+        country: null,
         age: null,
         isCitizen: null,
         isRegistered: null,
@@ -293,6 +341,7 @@ function resetJourney(e) {
 
 function simulateRegistrationSuccess(e) {
     if (e && e.target) e.target.disabled = true;
+    pushHistory();
     // User claims to have finished registration
     userState.isRegistered = true;
     saveUserProgress(userState);
@@ -301,9 +350,30 @@ function simulateRegistrationSuccess(e) {
 
 function finishJourney(e) {
     if (e && e.target) e.target.disabled = true;
+    pushHistory();
     userState.currentStep = 'journeyComplete';
     saveUserProgress(userState);
     advanceFlow(); // Using advanceFlow instead of renderStep for smooth loading transition
+}
+
+function handleQuery(e) {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const responseDiv = document.getElementById('chatResponse');
+    if (!input || !responseDiv) return;
+    
+    let q = input.value.trim().toLowerCase();
+    if (!q) return;
+    
+    let answer = "Please follow the steps above for guidance.";
+    if (q.includes("document")) answer = "You need identity proof, address proof, and a photo.";
+    else if (q.includes("register")) answer = "Register using your country's official election website.";
+    else if (q.includes("vote")) answer = "Visit polling station with valid ID and cast your vote.";
+    else if (q.includes("status")) answer = "Application typically takes 2–4 weeks.";
+    
+    responseDiv.innerText = answer;
+    responseDiv.classList.remove('hidden');
+    input.value = '';
 }
 
 // --- Localization ---
@@ -378,8 +448,12 @@ document.addEventListener('DOMContentLoaded', () => {
         handleInput,
         resetJourney,
         simulateRegistrationSuccess,
-        finishJourney
+        finishJourney,
+        goBack,
+        handleQuery
     };
+    
+    updateBackButton();
     
     if (userState.currentStep !== 'welcome') {
         renderStep(userState.currentStep);
