@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Election Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase CDN -->
+    <script type="module" src="firebase-config.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo">
+            <span class="icon">🗳️</span>
+            <h1 data-i18n="appTitle">Election Assistant</h1>
+        </div>
+        <div class="controls">
+            <select id="languageSelector" class="lang-select">
+                <option value="en">English</option>
+                <option value="hi">हिंदी (Hindi)</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Progress Bar -->
+        <div class="progress-container hidden" id="progressContainer">
+            <div class="progress-track">
+                <div class="progress-step" id="step-eligibility">
+                    <div class="step-icon">1</div>
+                    <span data-i18n="stepEligibility">Eligibility</span>
+                </div>
+                <div class="progress-line"></div>
+                <div class="progress-step" id="step-registration">
+                    <div class="step-icon">2</div>
+                    <span data-i18n="stepRegistration">Registration</span>
+                </div>
+                <div class="progress-line"></div>
+                <div class="progress-step" id="step-voting">
+                    <div class="step-icon">3</div>
+                    <span data-i18n="stepVoting">Voting</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="content-panel" id="mainPanel">
+            <!-- Initial Welcome Card -->
+            <div class="card fade-in" id="welcomeCard">
+                <h2 data-i18n="welcomeTitle">Welcome to Your Election Assistant</h2>
+                <p data-i18n="welcomeText">Get ready for upcoming elections. We will guide you step-by-step through checking your eligibility, registering to vote, and the voting process itself.</p>
+                <div class="button-group">
+                    <button id="startJourneyBtn" class="btn-primary" data-i18n="startJourney">Start My Voting Journey</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Templates for dynamic rendering -->
+    <template id="tpl-askAge">
+        <div class="card fade-in">
+            <h2 data-i18n="askAgeTitle">Let's check your eligibility</h2>
+            <p data-i18n="askAgeText">Are you 18 years of age or older?</p>
+            <div class="button-group horizontal">
+                <button class="btn-primary" aria-label="Yes, I am 18 or older" onclick="window.app.handleInput('age', 18, this)" data-i18n="yes">Yes</button>
+                <button class="btn-secondary" aria-label="No, I am under 18" onclick="window.app.handleInput('age', 17, this)" data-i18n="no">No</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-askCitizen">
+        <div class="card fade-in">
+            <h2 data-i18n="askCitizenTitle">Citizenship Check</h2>
+            <p data-i18n="askCitizenText">Are you a citizen of this country?</p>
+            <div class="button-group horizontal">
+                <button class="btn-primary" aria-label="Yes, I am a citizen" onclick="window.app.handleInput('isCitizen', true, this)" data-i18n="yes">Yes</button>
+                <button class="btn-secondary" aria-label="No, I am not a citizen" onclick="window.app.handleInput('isCitizen', false, this)" data-i18n="no">No</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-askRegistered">
+        <div class="card fade-in">
+            <h2 data-i18n="askRegisteredTitle">Voter Registration</h2>
+            <p data-i18n="askRegisteredText">Are you currently registered to vote (do you have a Voter ID)?</p>
+            <div class="button-group horizontal">
+                <button class="btn-primary" aria-label="Yes, I am registered" onclick="window.app.handleInput('isRegistered', true, this)" data-i18n="yes">Yes</button>
+                <button class="btn-secondary" aria-label="No, I am not registered" onclick="window.app.handleInput('isRegistered', false, this)" data-i18n="no">No</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-notEligible">
+        <div class="card error-card fade-in">
+            <h2 data-i18n="notEligibleTitle">Not Currently Eligible</h2>
+            <p data-i18n="notEligibleText">Based on your answers, you are currently not eligible to vote. You must be 18 or older and a citizen.</p>
+            <button class="btn-secondary mt-1rem" aria-label="Start over journey" onclick="window.app.resetJourney(event)" data-i18n="startOver">Start Over</button>
+        </div>
+    </template>
+
+    <template id="tpl-registrationGuide">
+        <div class="card guide-card fade-in">
+            <h2 data-i18n="regGuideTitle">Registration Guide</h2>
+            <p data-i18n="regGuideIntro">Follow these steps to register as a voter:</p>
+            
+            <ul class="checklist details-checklist">
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="regStep1Title"><strong>Step 1: Visit NVSP Website</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="regStep1What"><strong>What:</strong> Go to official voter registration portal</li>
+                        <li data-i18n="regStep1Why"><strong>Why:</strong> This is where new voter applications are submitted</li>
+                        <li data-i18n="regStep1Tip"><strong>Tip:</strong> Use correct spelling of your name as per Aadhaar</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="regStep2Title"><strong>Step 2: Fill Form 6</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="regStep2What"><strong>What:</strong> Complete the new voter registration form</li>
+                        <li data-i18n="regStep2Why"><strong>Why:</strong> Form 6 is mandatory for first-time voters</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="regStep3Title"><strong>Step 3: Upload Documents</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="regStep3What"><strong>What:</strong> Upload your age proof, address proof, and photo</li>
+                        <li data-i18n="regStep3Why"><strong>Why:</strong> Verification requires valid government documents</li>
+                        <li data-i18n="regStep3Tip"><strong>Tip:</strong> Ensure images are clear and under the size limit</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="regStep4Title"><strong>Step 4: Submit Application</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="regStep4What"><strong>What:</strong> Submit the application and save the reference ID</li>
+                        <li data-i18n="regStep4Why"><strong>Why:</strong> Reference ID is needed to track application status</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <div class="info-section">
+                <h3 data-i18n="reqDocsTitle">Required Documents:</h3>
+                <ul class="bullet-list">
+                    <li data-i18n="doc1">Aadhaar Card → Identity proof</li>
+                    <li data-i18n="doc2">Address Proof → Electricity bill / rental agreement</li>
+                    <li data-i18n="doc3">Passport size photo</li>
+                </ul>
+            </div>
+            
+            <div class="info-section">
+                <h3 data-i18n="commonMistakesTitle">Common Mistakes to Avoid:</h3>
+                <ul class="bullet-list">
+                    <li data-i18n="mistake1">Entering incorrect personal details</li>
+                    <li data-i18n="mistake2">Uploading unclear documents</li>
+                    <li data-i18n="mistake3">Missing application reference number</li>
+                </ul>
+            </div>
+
+            <div class="timeline mt-1rem">
+                <h3 data-i18n="timelineTitle">Expected Timeline</h3>
+                <div class="status-tracker">
+                    <div class="status-stage active" data-status="Submitted">Submitted</div>
+                    <div class="status-line"></div>
+                    <div class="status-stage" data-status="Under Review">Under Review</div>
+                    <div class="status-line"></div>
+                    <div class="status-stage" data-status="Approved">Approved</div>
+                </div>
+                <p class="timeline-note" data-i18n="timelineNote">Usually takes 2-4 weeks for processing.</p>
+            </div>
+
+            <div class="button-group mt-1rem">
+                <button class="btn-primary" aria-label="I Have Registered" onclick="window.app.simulateRegistrationSuccess(event)" data-i18n="markRegistered">I Have Registered</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-votingGuide">
+        <div class="card success-card fade-in">
+            <h2 data-i18n="voteGuideTitle">Voting Process Guide</h2>
+            <p data-i18n="voteGuideIntro">You are ready to vote! Follow these steps on election day:</p>
+            
+            <ul class="checklist details-checklist">
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="voteStep1Title"><strong>Step 1: Check Voter List</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="voteStep1What"><strong>What:</strong> Verify your name on the electoral roll online</li>
+                        <li data-i18n="voteStep1Why"><strong>Why:</strong> You can only vote if your name is on the active list</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="voteStep2Title"><strong>Step 2: Find Polling Booth</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="voteStep2What"><strong>What:</strong> Locate your designated voting center</li>
+                        <li data-i18n="voteStep2Why"><strong>Why:</strong> Votes must be cast at your assigned specific location</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="voteStep3Title"><strong>Step 3: Carry Valid ID</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="voteStep3What"><strong>What:</strong> Bring Voter ID, Aadhaar, or PAN card</li>
+                        <li data-i18n="voteStep3Why"><strong>Why:</strong> Officials must verify your identity before voting</li>
+                        <li data-i18n="voteStep3Tip"><strong>Tip:</strong> Carry the original physical card, not a photo</li>
+                    </ul>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox"> 
+                        <span data-i18n="voteStep4Title"><strong>Step 4: Cast Your Vote</strong></span>
+                    </label>
+                    <ul class="sub-list">
+                        <li data-i18n="voteStep4What"><strong>What:</strong> Verify identity, press EVM button, check VVPAT</li>
+                        <li data-i18n="voteStep4Why"><strong>Why:</strong> Ensures your vote is recorded accurately and securely</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <div class="info-section">
+                <h3 data-i18n="voteTipsTitle">Tips for Voting Day:</h3>
+                <ul class="bullet-list">
+                    <li data-i18n="voteTip1">Reach early to avoid long queues</li>
+                    <li data-i18n="voteTip2">Carry valid ID proof</li>
+                    <li data-i18n="voteTip3">Verify your vote on VVPAT</li>
+                </ul>
+            </div>
+
+            <div class="button-group mt-1rem">
+                <button class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney">Complete Journey</button>
+            </div>
+        </div>
+    </template>
+    
+    <template id="tpl-journeyComplete">
+        <div class="card success-card fade-in">
+            <h2 data-i18n="completeTitle">Journey Complete!</h2>
+            <p data-i18n="completeText">You are fully prepared for the upcoming elections. Remember, every vote counts!</p>
+            <button class="btn-secondary mt-1rem" aria-label="Start over journey" onclick="window.app.resetJourney(event)" data-i18n="startOver">Start Over</button>
+        </div>
+    </template>
+
+    <template id="tpl-loading">
+        <div class="card fade-in loading-card" style="text-align: center; padding: 3rem;">
+            <div class="spinner"></div>
+            <p data-i18n="processing" style="font-weight: 500;">Processing...</p>
+        </div>
+    </template>
+
+    <div id="resumeToast" class="save-toast hidden" style="background: var(--primary-blue);">Resuming your previous session...</div>
+    <div id="saveToast" class="save-toast hidden">Progress saved ✔</div>
+
+    <script src="app.js"></script>
+</body>
+</html>
