@@ -9,7 +9,8 @@ let userState = {
     age: null,
     isCitizen: null,
     isRegistered: null,
-    currentStep: 'welcome'
+    currentStep: 'welcome',
+    completed: false
 };
 let historyStack = [];
 
@@ -22,7 +23,7 @@ if (savedState) {
 // Translations (Lightweight Multilingual Support)
 const translations = {
     en: {
-        appTitle: "Election Assistant",
+        appTitle: "<span>CivicAI</span> – Election Assistant",
         stepEligibility: "Eligibility",
         stepRegistration: "Registration",
         stepVoting: "Voting",
@@ -46,20 +47,20 @@ const translations = {
         startOver: "Start Over",
         regGuideTitle: "Registration Guide",
         regGuideIntro: "Follow these steps to register as a voter:",
-        regStep1Title: "Step 1: Visit NVSP Website",
-        regStep1What: "What: Go to official voter registration portal",
-        regStep1Why: "Why: This is where new voter applications are submitted",
-        regStep1Tip: "Tip: Use correct spelling of your name as per Aadhaar",
-        regStep2Title: "Step 2: Fill Form 6",
-        regStep2What: "What: Complete the new voter registration form",
-        regStep2Why: "Why: Form 6 is mandatory for first-time voters",
-        regStep3Title: "Step 3: Upload Documents",
-        regStep3What: "What: Upload your age proof, address proof, and photo",
-        regStep3Why: "Why: Verification requires valid government documents",
-        regStep3Tip: "Tip: Ensure images are clear and under the size limit",
-        regStep4Title: "Step 4: Submit Application",
-        regStep4What: "What: Submit the application and save the reference ID",
-        regStep4Why: "Why: Reference ID is needed to track application status",
+        regStep1Title: "<strong>Step 1: Visit NVSP Website</strong>",
+        regStep1What: "<strong>What:</strong> Go to official voter registration portal",
+        regStep1Why: "<strong>Why:</strong> This is where new voter applications are submitted",
+        regStep1Tip: "<strong>Tip:</strong> Use correct spelling of your name as per Aadhaar",
+        regStep2Title: "<strong>Step 2: Fill Form 6</strong>",
+        regStep2What: "<strong>What:</strong> Complete the new voter registration form",
+        regStep2Why: "<strong>Why:</strong> Form 6 is mandatory for first-time voters",
+        regStep3Title: "<strong>Step 3: Upload Documents</strong>",
+        regStep3What: "<strong>What:</strong> Upload your age proof, address proof, and photo",
+        regStep3Why: "<strong>Why:</strong> Verification requires valid government documents",
+        regStep3Tip: "<strong>Tip:</strong> Ensure images are clear and under the size limit",
+        regStep4Title: "<strong>Step 4: Submit Application</strong>",
+        regStep4What: "<strong>What:</strong> Submit the application and save the reference ID",
+        regStep4Why: "<strong>Why:</strong> Reference ID is needed to track application status",
         reqDocsTitle: "Required Documents:",
         doc1: "Aadhaar Card → Identity proof",
         doc2: "Address Proof → Electricity bill / rental agreement",
@@ -73,19 +74,19 @@ const translations = {
         markRegistered: "I Have Registered",
         voteGuideTitle: "Voting Process Guide",
         voteGuideIntro: "You are ready to vote! Follow these steps on election day:",
-        voteStep1Title: "Step 1: Check Voter List",
-        voteStep1What: "What: Verify your name on the electoral roll online",
-        voteStep1Why: "Why: You can only vote if your name is on the active list",
-        voteStep2Title: "Step 2: Find Polling Booth",
-        voteStep2What: "What: Locate your designated voting center",
-        voteStep2Why: "Why: Votes must be cast at your assigned specific location",
-        voteStep3Title: "Step 3: Carry Valid ID",
-        voteStep3What: "What: Bring Voter ID, Aadhaar, or PAN card",
-        voteStep3Why: "Why: Officials must verify your identity before voting",
-        voteStep3Tip: "Tip: Carry the original physical card, not a photo",
-        voteStep4Title: "Step 4: Cast Your Vote",
-        voteStep4What: "What: Verify identity, press EVM button, check VVPAT",
-        voteStep4Why: "Why: Ensures your vote is recorded accurately and securely",
+        voteStep1Title: "<strong>Step 1: Check Voter List</strong>",
+        voteStep1What: "<strong>What:</strong> Verify your name on the electoral roll online",
+        voteStep1Why: "<strong>Why:</strong> You can only vote if your name is on the active list",
+        voteStep2Title: "<strong>Step 2: Find Polling Booth</strong>",
+        voteStep2What: "<strong>What:</strong> Locate your designated voting center",
+        voteStep2Why: "<strong>Why:</strong> Votes must be cast at your assigned specific location",
+        voteStep3Title: "<strong>Step 3: Carry Valid ID</strong>",
+        voteStep3What: "<strong>What:</strong> Bring Voter ID, Aadhaar, or PAN card",
+        voteStep3Why: "<strong>Why:</strong> Officials must verify your identity before voting",
+        voteStep3Tip: "<strong>Tip:</strong> Carry the original physical card, not a photo",
+        voteStep4Title: "<strong>Step 4: Cast Your Vote</strong>",
+        voteStep4What: "<strong>What:</strong> Verify identity, press EVM button, check VVPAT",
+        voteStep4Why: "<strong>Why:</strong> Ensures your vote is recorded accurately and securely",
         voteTipsTitle: "Tips for Voting Day:",
         voteTip1: "Reach early to avoid long queues",
         voteTip2: "Carry valid ID proof",
@@ -93,10 +94,13 @@ const translations = {
         finishJourney: "Complete Journey",
         completeTitle: "Journey Complete!",
         completeText: "You are fully prepared for the upcoming elections. Remember, every vote counts!",
-        processing: "Processing..."
+        processing: "Processing...",
+        askTitle: "Ask a Question",
+        askPlaceholder: "Ask your question...",
+        askBtn: "Ask"
     },
     hi: {
-        appTitle: "चुनाव सहायक",
+        appTitle: "<span>CivicAI</span> – चुनाव सहायक",
         stepEligibility: "पात्रता",
         stepRegistration: "पंजीकरण",
         stepVoting: "मतदान",
@@ -107,6 +111,10 @@ const translations = {
         askAgeText: "क्या आपकी आयु 18 वर्ष या उससे अधिक है?",
         yes: "हाँ",
         no: "नहीं",
+        askCountryTitle: "अपना देश चुनें",
+        askCountryText: "आप कहां मतदान कर रहे हैं?",
+        countryIndia: "भारत",
+        countryOther: "अन्य",
         askCitizenTitle: "नागरिकता की जांच",
         askCitizenText: "क्या आप इस देश के नागरिक हैं?",
         askRegisteredTitle: "मतदाता पंजीकरण",
@@ -116,23 +124,57 @@ const translations = {
         startOver: "फिर से शुरू करें",
         regGuideTitle: "पंजीकरण मार्गदर्शिका",
         regGuideIntro: "मतदाता के रूप में पंजीकरण करने के लिए इन चरणों का पालन करें:",
-        regStep1: "NVSP वेबसाइट पर जाएं या वोटर हेल्पलाइन ऐप डाउनलोड करें।",
-        regStep2: "नए मतदाता पंजीकरण के लिए फॉर्म 6 भरें।",
-        regStep3: "आवश्यक दस्तावेज अपलोड करें (आयु प्रमाण, पता प्रमाण, फोटो)।",
-        regStep4: "आवेदन जमा करें और संदर्भ आईडी नोट करें।",
+        regStep1Title: "<strong>चरण 1: NVSP वेबसाइट पर जाएँ</strong>",
+        regStep1What: "<strong>क्या:</strong> आधिकारिक मतदाता पंजीकरण पोर्टल पर जाएं",
+        regStep1Why: "<strong>क्यों:</strong> यहीं पर नए मतदाता आवेदन जमा किए जाते हैं",
+        regStep1Tip: "<strong>सुझाव:</strong> आधार के अनुसार अपने नाम की सही वर्तनी का प्रयोग करें",
+        regStep2Title: "<strong>चरण 2: फॉर्म 6 भरें</strong>",
+        regStep2What: "<strong>क्या:</strong> नया मतदाता पंजीकरण फॉर्म पूरा करें",
+        regStep2Why: "<strong>क्यों:</strong> पहली बार मतदाताओं के लिए फॉर्म 6 अनिवार्य है",
+        regStep3Title: "<strong>चरण 3: दस्तावेज अपलोड करें</strong>",
+        regStep3What: "<strong>क्या:</strong> अपनी आयु का प्रमाण, पते का प्रमाण और फोटो अपलोड करें",
+        regStep3Why: "<strong>क्यों:</strong> सत्यापन के लिए वैध सरकारी दस्तावेजों की आवश्यकता है",
+        regStep3Tip: "<strong>सुझाव:</strong> सुनिश्चित करें कि छवियां स्पष्ट हैं और आकार सीमा के भीतर हैं",
+        regStep4Title: "<strong>चरण 4: आवेदन जमा करें</strong>",
+        regStep4What: "<strong>क्या:</strong> आवेदन जमा करें और संदर्भ आईडी सहेजें",
+        regStep4Why: "<strong>क्यों:</strong> आवेदन की स्थिति को ट्रैक करने के लिए संदर्भ आईडी की आवश्यकता होती है",
+        reqDocsTitle: "आवश्यक दस्तावेज:",
+        doc1: "आधार कार्ड → पहचान प्रमाण",
+        doc2: "पता प्रमाण → बिजली बिल / रेंटल एग्रीमेंट",
+        doc3: "पासपोर्ट साइज फोटो",
+        commonMistakesTitle: "बचने के लिए सामान्य गलतियाँ:",
+        mistake1: "गलत व्यक्तिगत विवरण दर्ज करना",
+        mistake2: "अस्पष्ट दस्तावेज़ अपलोड करना",
+        mistake3: "आवेदन संदर्भ संख्या गायब होना",
         timelineTitle: "अपेक्षित समयरेखा",
         timelineNote: "आमतौर पर प्रसंस्करण में 2-4 सप्ताह लगते हैं।",
         markRegistered: "मैंने पंजीकरण कर लिया है",
         voteGuideTitle: "मतदान प्रक्रिया मार्गदर्शिका",
         voteGuideIntro: "आप मतदान करने के लिए तैयार हैं! चुनाव के दिन इन चरणों का पालन करें:",
-        voteStep1: "ऑनलाइन मतदाता सूची में अपना नाम जांचें।",
-        voteStep2: "अपना निर्धारित मतदान केंद्र खोजें।",
-        voteStep3: "एक वैध आईडी ले जाएं (वोटर आईडी, आधार, पैन, आदि)।",
-        voteStep4: "पहचान सत्यापित करें, EVM पर बटन दबाएं, और VVPAT पर्ची जांचें।",
+        voteStep1Title: "<strong>चरण 1: मतदाता सूची की जाँच करें</strong>",
+        voteStep1What: "<strong>क्या:</strong> ऑनलाइन मतदाता सूची में अपना नाम सत्यापित करें",
+        voteStep1Why: "<strong>क्यों:</strong> आप तभी मतदान कर सकते हैं जब आपका नाम सक्रिय सूची में हो",
+        voteStep2Title: "<strong>चरण 2: मतदान केंद्र खोजें</strong>",
+        voteStep2What: "<strong>क्या:</strong> अपना निर्धारित मतदान केंद्र खोजें",
+        voteStep2Why: "<strong>क्यों:</strong> वोट आपके निर्दिष्ट स्थान पर डाले जाने चाहिए",
+        voteStep3Title: "<strong>चरण 3: वैध आईडी ले जाएँ</strong>",
+        voteStep3What: "<strong>क्या:</strong> वोटर आईडी, आधार, या पैन कार्ड लाएँ",
+        voteStep3Why: "<strong>क्यों:</strong> मतदान से पहले अधिकारियों को आपकी पहचान सत्यापित करनी होगी",
+        voteStep3Tip: "<strong>सुझाव:</strong> फोटो नहीं, मूल भौतिक कार्ड ले जाएं",
+        voteStep4Title: "<strong>चरण 4: अपना वोट डालें</strong>",
+        voteStep4What: "<strong>क्या:</strong> पहचान सत्यापित करें, EVM बटन दबाएं, VVPAT जांचें",
+        voteStep4Why: "<strong>क्यों:</strong> सुनिश्चित करता है कि आपका वोट सटीक और सुरक्षित रूप से दर्ज किया गया है",
+        voteTipsTitle: "मतदान के दिन के लिए सुझाव:",
+        voteTip1: "लंबी कतारों से बचने के लिए जल्दी पहुंचें",
+        voteTip2: "वैध आईडी प्रमाण साथ रखें",
+        voteTip3: "VVPAT पर अपने वोट को सत्यापित करें",
         finishJourney: "यात्रा पूरी करें",
         completeTitle: "यात्रा पूरी हुई!",
         completeText: "आप आगामी चुनावों के लिए पूरी तरह तैयार हैं। याद रखें, हर वोट मायने रखता है!",
-        processing: "प्रसंस्करण..."
+        processing: "प्रसंस्करण...",
+        askTitle: "प्रश्न पूछें",
+        askPlaceholder: "अपना प्रश्न पूछें...",
+        askBtn: "पूछें"
     }
 };
 
@@ -140,10 +182,8 @@ let currentLang = 'en';
 
 // --- Core Logic ---
 
-/**
- * decideNextStep determines the next logical UI state based on current user inputs.
- */
 function decideNextStep(user) {
+    if (user.completed) return "journeyComplete";
     if (user.country === null) return "askCountry";
     if (user.age === null) return "askAge";
     if (user.age < 18) return "notEligible";
@@ -165,8 +205,9 @@ function getApplicationStatus() {
     return "Approved";
 }
 
-function pushHistory() {
+function updateState(newState) {
     historyStack.push(JSON.parse(JSON.stringify(userState)));
+    userState = { ...userState, ...newState };
     updateBackButton();
 }
 
@@ -199,25 +240,17 @@ function updateBackButton() {
     }
 }
 
-/**
- * Handles user input, updates state, and advances the flow.
- */
 function handleInput(field, value, btnElement) {
     if (btnElement) btnElement.disabled = true; // UX Micro-polish
-    pushHistory();
-    userState[field] = value;
+    updateState({ [field]: value });
     saveUserProgress(userState);
     advanceFlow();
 }
 
-/**
- * Evaluates the decision engine and renders the next step.
- */
 function advanceFlow() {
     const nextStep = decideNextStep(userState);
     userState.currentStep = nextStep;
     
-    // UX Micro-polish: Loading delay for perceived intelligence
     if (nextStep !== 'welcome') {
         renderStep('loading');
         applyTranslations();
@@ -227,7 +260,7 @@ function advanceFlow() {
         renderStep(nextStep);
         updateProgressBar(nextStep);
         applyTranslations();
-    }, 400); // 400ms processing delay
+    }, 400);
 }
 
 // --- UI Rendering ---
@@ -244,9 +277,33 @@ function renderStep(stepId) {
         if (stepId === 'registrationGuide') {
             updateApplicationStatusUI();
         }
+
+        // Attach checklist listeners for completion
+        const checkboxes = mainPanel.querySelectorAll('.checklist input[type="checkbox"]');
+        if (checkboxes.length > 0) {
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', checkCompletion);
+            });
+            checkCompletion(); // initial check
+        } else {
+            const btn = mainPanel.querySelector('#completeBtn');
+            if (btn) btn.disabled = false;
+        }
+
     } else {
         console.error(`Template tpl-${stepId} not found`);
     }
+}
+
+function checkCompletion() {
+    const mainPanel = document.getElementById('mainPanel');
+    const checkboxes = mainPanel.querySelectorAll('.checklist input[type="checkbox"]');
+    const completeBtn = mainPanel.querySelector('#completeBtn');
+    
+    if (!completeBtn || checkboxes.length === 0) return;
+    
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    completeBtn.disabled = !allChecked;
 }
 
 function updateApplicationStatusUI() {
@@ -269,7 +326,6 @@ function updateProgressBar(step) {
     const stepReg = document.getElementById('step-registration');
     const stepVote = document.getElementById('step-voting');
     
-    // Show progress bar only after starting journey
     if (step === 'welcome') {
         progressContainer.classList.add('hidden');
         return;
@@ -277,18 +333,16 @@ function updateProgressBar(step) {
         progressContainer.classList.remove('hidden');
     }
 
-    // Reset all
     [stepEl, stepReg, stepVote].forEach(el => {
         el.classList.remove('active', 'completed');
     });
 
-    // Update based on step
-    if (['askAge', 'askCitizen'].includes(step)) {
+    if (['askAge', 'askCitizen', 'askCountry'].includes(step)) {
         stepEl.classList.add('active');
     } else if (['askRegistered', 'registrationGuide'].includes(step)) {
         stepEl.classList.add('completed');
         stepReg.classList.add('active');
-    } else if (step === 'votingGuide') {
+    } else if (['votingGuide', 'generalizedGuide'].includes(step)) {
         stepEl.classList.add('completed');
         stepReg.classList.add('completed');
         stepVote.classList.add('active');
@@ -303,7 +357,7 @@ function updateProgressBar(step) {
 
 function startJourney(e) {
     if (e && e.target) e.target.disabled = true;
-    pushHistory();
+    updateState({});
     advanceFlow();
 }
 
@@ -316,14 +370,12 @@ function resetJourney(e) {
         age: null,
         isCitizen: null,
         isRegistered: null,
-        currentStep: 'welcome'
+        currentStep: 'welcome',
+        completed: false
     };
     saveUserProgress(userState);
     
     const mainPanel = document.getElementById('mainPanel');
-    mainPanel.innerHTML = '';
-    
-    // Re-render welcome card manually since it's hardcoded initially (or we could use template)
     mainPanel.innerHTML = `
         <div class="card fade-in" id="welcomeCard">
             <h2 data-i18n="welcomeTitle">Welcome to Your Election Assistant</h2>
@@ -341,38 +393,46 @@ function resetJourney(e) {
 
 function simulateRegistrationSuccess(e) {
     if (e && e.target) e.target.disabled = true;
-    pushHistory();
-    // User claims to have finished registration
-    userState.isRegistered = true;
+    updateState({ isRegistered: true });
     saveUserProgress(userState);
     advanceFlow();
 }
 
 function finishJourney(e) {
     if (e && e.target) e.target.disabled = true;
-    pushHistory();
-    userState.currentStep = 'journeyComplete';
+    updateState({ completed: true });
     saveUserProgress(userState);
-    advanceFlow(); // Using advanceFlow instead of renderStep for smooth loading transition
+    advanceFlow(); 
 }
 
-function handleQuery(e) {
-    e.preventDefault();
-    const input = document.getElementById('chatInput');
-    const responseDiv = document.getElementById('chatResponse');
-    if (!input || !responseDiv) return;
+function handleAsk() {
+    const input = document.getElementById('questionInput');
+    const output = document.getElementById('answerOutput');
+    if (!input || !output) return;
     
     let q = input.value.trim().toLowerCase();
-    if (!q) return;
+    if (!q) {
+        output.innerText = currentLang === 'hi' ? "कृपया एक प्रश्न दर्ज करें।" : "Please enter a question.";
+        output.classList.remove('hidden');
+        return;
+    }
     
-    let answer = "Please follow the steps above for guidance.";
-    if (q.includes("document")) answer = "You need identity proof, address proof, and a photo.";
-    else if (q.includes("register")) answer = "Register using your country's official election website.";
-    else if (q.includes("vote")) answer = "Visit polling station with valid ID and cast your vote.";
-    else if (q.includes("status")) answer = "Application typically takes 2–4 weeks.";
+    let answer = currentLang === 'hi' ? "कृपया ऊपर दिए गए चरणों का पालन करें।" : "Please follow the steps above for guidance.";
     
-    responseDiv.innerText = answer;
-    responseDiv.classList.remove('hidden');
+    if (currentLang === 'hi') {
+        if (q.includes("document") || q.includes("दस्तावेज़")) answer = "आपको पहचान प्रमाण, पता प्रमाण और फोटो की आवश्यकता होगी।";
+        else if (q.includes("register") || q.includes("पंजीकरण")) answer = "आप आधिकारिक चुनाव वेबसाइट पर पंजीकरण कर सकते हैं।";
+        else if (q.includes("vote") || q.includes("वोट")) answer = "मतदान केंद्र पर जाएँ और अपना वोट डालें।";
+        else if (q.includes("status") || q.includes("स्थिति")) answer = "आवेदन में आम तौर पर 2–4 सप्ताह लगते हैं।";
+    } else {
+        if (q.includes("document")) answer = "You need identity proof, address proof, and a recent photo.";
+        else if (q.includes("register")) answer = "Register through the official election portal.";
+        else if (q.includes("vote")) answer = "Visit your polling station with valid ID and cast your vote.";
+        else if (q.includes("status")) answer = "Application typically takes 2–4 weeks.";
+    }
+    
+    output.innerText = answer;
+    output.classList.remove('hidden');
     input.value = '';
 }
 
@@ -384,11 +444,16 @@ function changeLanguage(e) {
 }
 
 function applyTranslations() {
-    const elements = document.querySelectorAll('[data-i18n]');
+    const elements = document.querySelectorAll('[data-i18n], [data-i18n-placeholder]');
     elements.forEach(el => {
         const key = el.getAttribute('data-i18n');
-        if (translations[currentLang] && translations[currentLang][key]) {
-            el.innerText = translations[currentLang][key];
+        if (key && translations[currentLang] && translations[currentLang][key]) {
+            el.innerHTML = translations[currentLang][key]; // innerHTML allows bolding inside translation mapping
+        }
+        
+        const placeholderKey = el.getAttribute('data-i18n-placeholder');
+        if (placeholderKey && translations[currentLang] && translations[currentLang][placeholderKey]) {
+            el.setAttribute('placeholder', translations[currentLang][placeholderKey]);
         }
     });
 }
@@ -403,12 +468,8 @@ function saveUserProgress(data) {
     
     lastSavedState = current;
 
-    // Save to local storage for instant state persistence across reloads
     localStorage.setItem('electionAssistantState', current);
     
-    // In a real scenario, this would be pushed to Firestore.
-    // For this lightweight implementation, we simulate it via localStorage
-    // or call the globally exposed window.saveToFirestore if implemented in firebase-config.js
     console.log("Progress saved to Firestore");
     if (typeof window.saveToFirestore === 'function') {
         window.saveToFirestore(data);
@@ -439,18 +500,17 @@ function showResumeToast() {
 // --- Initialization ---
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Attach event listeners
     document.getElementById('startJourneyBtn')?.addEventListener('click', startJourney);
     document.getElementById('languageSelector')?.addEventListener('change', changeLanguage);
     
-    // Expose functions globally for inline onclick handlers
     window.app = {
         handleInput,
         resetJourney,
         simulateRegistrationSuccess,
         finishJourney,
         goBack,
-        handleQuery
+        handleAsk,
+        checkCompletion
     };
     
     updateBackButton();

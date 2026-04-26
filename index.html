@@ -10,10 +10,12 @@
     <script type="module" src="firebase-config.js"></script>
 </head>
 <body>
+    <div class="bg-blob blob1"></div>
+    <div class="bg-blob blob2"></div>
     <header class="app-header">
         <div class="logo">
             <span class="icon">🗳️</span>
-            <h1 data-i18n="appTitle">CivicAI – Election Assistant</h1>
+            <h1 data-i18n="appTitle"><span>CivicAI</span> – Election Assistant</h1>
         </div>
         <div class="controls">
             <button id="backBtn" class="btn-secondary btn-small" onclick="window.app.goBack()" disabled aria-label="Go back">← Back</button>
@@ -58,13 +60,13 @@
         </div>
 
         <!-- Chat Widget -->
-        <div class="chat-widget">
-            <h3>Ask a Question</h3>
-            <form onsubmit="window.app.handleQuery(event)" class="chat-form">
-                <input type="text" id="chatInput" placeholder="Ask your question..." aria-label="Ask a question">
-                <button type="submit" class="btn-primary btn-small">Ask</button>
-            </form>
-            <div id="chatResponse" class="chat-response hidden"></div>
+        <div class="ask-box">
+            <h3 data-i18n="askTitle">Ask a Question</h3>
+            <div class="input-row">
+                <input type="text" id="questionInput" data-i18n-placeholder="askPlaceholder" placeholder="Ask your question..." aria-label="Ask a question">
+                <button type="button" class="btn-primary" onclick="window.app.handleAsk()" data-i18n="askBtn">Ask</button>
+            </div>
+            <div id="answerOutput" class="chat-response hidden"></div>
         </div>
     </main>
 
@@ -201,7 +203,7 @@
             </div>
 
             <div class="button-group mt-1rem">
-                <button class="btn-primary" aria-label="I Have Registered" onclick="window.app.simulateRegistrationSuccess(event)" data-i18n="markRegistered">I Have Registered</button>
+                <button id="completeBtn" class="btn-primary" aria-label="I Have Registered" onclick="window.app.simulateRegistrationSuccess(event)" data-i18n="markRegistered" disabled>I Have Registered</button>
             </div>
         </div>
     </template>
@@ -265,7 +267,7 @@
             </div>
 
             <div class="button-group mt-1rem">
-                <button class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney">Complete Journey</button>
+                <button id="completeBtn" class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney" disabled>Complete Journey</button>
             </div>
         </div>
     </template>
@@ -319,7 +321,7 @@
             </ul>
 
             <div class="button-group mt-1rem">
-                <button class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney">Complete Journey</button>
+                <button id="completeBtn" class="btn-primary" aria-label="Complete Voting Journey" onclick="window.app.finishJourney(event)" data-i18n="finishJourney" disabled>Complete Journey</button>
             </div>
         </div>
     </template>
