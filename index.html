@@ -108,8 +108,8 @@
             <h2 data-i18n="askRegisteredTitle">Voter Registration</h2>
             <p data-i18n="askRegisteredText">Are you currently registered to vote (do you have a Voter ID)?</p>
             <div class="button-group horizontal">
-                <button class="btn-primary" aria-label="Yes, I am registered" onclick="window.app.handleInput('isRegistered', true, this)" data-i18n="yes">Yes</button>
-                <button class="btn-secondary" aria-label="No, I am not registered" onclick="window.app.handleInput('isRegistered', false, this)" data-i18n="no">No</button>
+                <button class="btn-primary" aria-label="Yes, I am registered" onclick="window.app.handleInput('isRegistered', true, this)" data-i18n="nextVoting">Next: Voting Process</button>
+                <button class="btn-secondary" aria-label="No, I am not registered" onclick="window.app.handleInput('isRegistered', false, this)" data-i18n="nextRegister">Next: Register</button>
             </div>
         </div>
     </template>
@@ -136,6 +136,7 @@
                     <ul class="sub-list">
                         <li data-i18n="regStep1What"><strong>What:</strong> Go to official voter registration portal</li>
                         <li data-i18n="regStep1Why"><strong>Why:</strong> This is where new voter applications are submitted</li>
+                        <li data-i18n="skipReg1"><strong>If skipped:</strong> You cannot start the registration process.</li>
                         <li data-i18n="regStep1Tip"><strong>Tip:</strong> Use correct spelling of your name as per Aadhaar</li>
                     </ul>
                 </li>
@@ -147,6 +148,7 @@
                     <ul class="sub-list">
                         <li data-i18n="regStep2What"><strong>What:</strong> Complete the new voter registration form</li>
                         <li data-i18n="regStep2Why"><strong>Why:</strong> Form 6 is mandatory for first-time voters</li>
+                        <li data-i18n="skipReg2"><strong>If skipped:</strong> Your application will be invalid.</li>
                     </ul>
                 </li>
                 <li>
@@ -157,6 +159,7 @@
                     <ul class="sub-list">
                         <li data-i18n="regStep3What"><strong>What:</strong> Upload your age proof, address proof, and photo</li>
                         <li data-i18n="regStep3Why"><strong>Why:</strong> Verification requires valid government documents</li>
+                        <li data-i18n="skipReg3"><strong>If skipped:</strong> Your application will be rejected for lack of proof.</li>
                         <li data-i18n="regStep3Tip"><strong>Tip:</strong> Ensure images are clear and under the size limit</li>
                     </ul>
                 </li>
@@ -168,6 +171,7 @@
                     <ul class="sub-list">
                         <li data-i18n="regStep4What"><strong>What:</strong> Submit the application and save the reference ID</li>
                         <li data-i18n="regStep4Why"><strong>Why:</strong> Reference ID is needed to track application status</li>
+                        <li data-i18n="skipReg4"><strong>If skipped:</strong> You will not receive a voter ID.</li>
                     </ul>
                 </li>
             </ul>
