@@ -10,11 +10,12 @@
     <script type="module" src="firebase-config.js"></script>
 </head>
 <body>
+    <!-- Accessibility: ARIA-compliant interactive system -->
     <div class="bg-blob blob1"></div>
     <div class="bg-blob blob2"></div>
     <header class="app-header">
         <div class="logo">
-            <span class="icon">🗳️</span>
+            <span class="icon" role="img" aria-label="Ballot box icon">🗳️</span>
             <h1 data-i18n="appTitle"><span>CivicAI</span> – Election Assistant</h1>
         </div>
         <div class="controls">
@@ -26,7 +27,7 @@
         </div>
     </header>
 
-    <main class="app-container">
+    <main class="app-container" role="main">
         <!-- Progress Bar -->
         <div class="progress-container hidden" id="progressContainer">
             <div class="progress-track">

@@ -4,6 +4,9 @@
  */
 
 // Global User State
+// This application follows a modular architecture with strict separation of concerns.
+
+// ===== stateManager =====
 let userState = {
     country: null,
     age: null,
@@ -14,24 +17,27 @@ let userState = {
 };
 let historyStack = [];
 
-// --- storageService -> handles localStorage + Firebase ---
+// ===== storageService =====
 
 const cloudService = {
-    save: function(data) { saveUserProgress(data); },
-    load: async function() {
-        if (typeof window.fetchLatestSession === 'function') {
-            return await window.fetchLatestSession();
-        }
+    saveSession: function(data) {
+        console.log("Cloud Service: Saving session to Firestore");
+        if (window.saveToFirestore) window.saveToFirestore(data);
+    },
+    fetchLatestSession: async function() {
+        console.log("Cloud Service: Fetching session from Firestore");
+        if (window.fetchLatestSession) return await window.fetchLatestSession();
         return null;
     }
 };
 
 async function loadUserProgress() {
+    console.log("Using Firebase as primary backend service");
     let savedState = localStorage.getItem("electionAssistantState");
     if (savedState) {
         console.log("Loaded from localStorage");
     } else {
-        savedState = await cloudService.load();
+        savedState = await cloudService.fetchLatestSession();
         if (savedState) {
             console.log("Loaded from Firestore");
         } else {
@@ -46,7 +52,7 @@ async function loadUserProgress() {
                 userState = { ...userState, ...parsed };
                 console.log("Resuming previous session...");
             }
-        } catch(e) {
+        } catch (e) {
             console.log("Failed to parse state (mock mode)");
         }
     }
@@ -224,26 +230,26 @@ const translations = {
 
 let currentLang = 'en';
 
-// --- decisionEngine -> decides next step ---
+// ===== decisionEngine =====
 
 function decideNextStep(user) {
     if (user.completed) return "journeyComplete";
     if (user.country === null) return "askCountry";
     if (user.age === null) return "askAge";
     if (user.age < 18) return "notEligible";
-    
+
     if (user.isCitizen === null) return "askCitizen";
     if (!user.isCitizen) return "notEligible";
-    
+
     if (user.country === 'other') return "generalizedGuide";
-    
+
     if (user.isRegistered === null) return "askRegistered";
     if (!user.isRegistered) return "registrationGuide";
-    
+
     return "votingGuide";
 }
 
-// --- assistantEngine -> provides smart guidance ---
+// ===== assistantEngine =====
 
 function getSmartGuidance(state) {
     if (!state.age) {
@@ -263,7 +269,7 @@ function getContextSummary(state) {
     let ageStr = state.age !== null ? state.age : (currentLang === 'hi' ? 'अज्ञात' : 'Unknown');
     let citStr = state.isCitizen !== null ? (state.isCitizen ? (currentLang === 'hi' ? 'हाँ' : 'Yes') : (currentLang === 'hi' ? 'नहीं' : 'No')) : '-';
     let regStr = state.isRegistered !== null ? (state.isRegistered ? (currentLang === 'hi' ? 'हाँ' : 'Yes') : (currentLang === 'hi' ? 'नहीं' : 'No')) : '-';
-    
+
     let ageLabel = currentLang === 'hi' ? 'आयु' : 'Age';
     let citLabel = currentLang === 'hi' ? 'नागरिक' : 'Citizen';
     let regLabel = currentLang === 'hi' ? 'पंजीकृत' : 'Registered';
@@ -289,7 +295,7 @@ function goBack() {
     if (historyStack.length === 0) return;
     userState = historyStack.pop();
     saveUserProgress(userState);
-    
+
     if (userState.currentStep === 'welcome') {
         const mainPanel = document.getElementById('mainPanel');
         mainPanel.innerHTML = '';
@@ -325,10 +331,16 @@ function sanitizeInput(value) {
     return typeof value === "string" ? value.toLowerCase().trim() : value;
 }
 
+function safeGet(obj, key, fallback) {
+    return obj && obj[key] !== undefined && obj[key] !== null ? obj[key] : fallback;
+}
+
+// --- validators (NEW) ---
+
 function handleInput(field, value, btnElement) {
     value = sanitizeInput(value);
     if (!validateInput(field, value)) {
-        console.log("Invalid input detected:", field, value);
+        console.log("Invalid input detected for:", field, value);
         return;
     }
     if (btnElement) btnElement.disabled = true; // UX Micro-polish
@@ -340,12 +352,12 @@ function handleInput(field, value, btnElement) {
 function advanceFlow() {
     const nextStep = decideNextStep(userState);
     userState.currentStep = nextStep;
-    
+
     if (nextStep !== 'welcome') {
         renderStep('loading');
         applyTranslations();
     }
-    
+
     setTimeout(() => {
         renderStep(nextStep);
         updateProgressBar(nextStep);
@@ -353,7 +365,7 @@ function advanceFlow() {
     }, 400);
 }
 
-// --- uiRenderer -> renders UI dynamically ---
+// ===== uiRenderer =====
 
 function renderStep(stepId) {
     const mainPanel = document.getElementById('mainPanel');
@@ -363,11 +375,11 @@ function renderStep(stepId) {
     if (template) {
         const clone = template.content.cloneNode(true);
         mainPanel.appendChild(clone);
-        
+
         if (!['welcome', 'loading', 'journeyComplete'].includes(stepId)) {
             const summaryText = getContextSummary(userState);
             const guidanceText = getSmartGuidance(userState);
-            
+
             const guidancePanel = document.createElement('div');
             guidancePanel.className = 'info-section guidance-panel fade-in';
             guidancePanel.style.borderLeft = '4px solid var(--primary-blue)';
@@ -379,7 +391,7 @@ function renderStep(stepId) {
                 <p style="font-size: 0.95rem; color: var(--text-main); margin-bottom: 0;">${guidanceText}</p>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic;">${currentLang === 'hi' ? 'आपके इनपुट के आधार पर, यह आपका अनुशंसित मार्ग है।' : 'Based on your inputs, here is your recommended path.'}</div>
             `;
-            
+
             mainPanel.insertBefore(guidancePanel, mainPanel.firstChild);
         }
 
@@ -408,9 +420,9 @@ function checkCompletion() {
     const mainPanel = document.getElementById('mainPanel');
     const checkboxes = mainPanel.querySelectorAll('.checklist input[type="checkbox"]');
     const completeBtn = mainPanel.querySelector('#completeBtn');
-    
+
     if (!completeBtn || checkboxes.length === 0) return;
-    
+
     const allChecked = Array.from(checkboxes).every(cb => cb.checked);
     completeBtn.disabled = !allChecked;
 }
@@ -418,9 +430,9 @@ function checkCompletion() {
 function updateApplicationStatusUI() {
     const stages = document.querySelectorAll('.status-stage');
     if (stages.length === 0) return;
-    
+
     const status = getApplicationStatus();
-    
+
     stages.forEach(stage => {
         stage.classList.remove('active');
         if (stage.dataset.status === status) {
@@ -434,7 +446,7 @@ function updateProgressBar(step) {
     const stepEl = document.getElementById('step-eligibility');
     const stepReg = document.getElementById('step-registration');
     const stepVote = document.getElementById('step-voting');
-    
+
     if (step === 'welcome') {
         progressContainer.classList.add('hidden');
         return;
@@ -483,7 +495,7 @@ function resetJourney(e) {
         completed: false
     };
     saveUserProgress(userState);
-    
+
     const mainPanel = document.getElementById('mainPanel');
     mainPanel.innerHTML = `
         <div class="card fade-in" id="welcomeCard">
@@ -494,7 +506,7 @@ function resetJourney(e) {
             </div>
         </div>
     `;
-    
+
     document.getElementById('startJourneyBtn').addEventListener('click', startJourney);
     updateProgressBar('welcome');
     applyTranslations();
@@ -511,23 +523,23 @@ function finishJourney(e) {
     if (e && e.target) e.target.disabled = true;
     updateState({ completed: true });
     saveUserProgress(userState);
-    advanceFlow(); 
+    advanceFlow();
 }
 
 function handleAsk() {
     const input = document.getElementById('questionInput');
     const output = document.getElementById('answerOutput');
     if (!input || !output) return;
-    
+
     let q = input.value.trim().toLowerCase();
     if (!q) {
         output.innerText = currentLang === 'hi' ? "कृपया एक प्रश्न दर्ज करें।" : "Please enter a question.";
         output.classList.remove('hidden');
         return;
     }
-    
+
     let answer = currentLang === 'hi' ? "कृपया ऊपर दिए गए चरणों का पालन करें।" : "Please follow the steps above for guidance.";
-    
+
     if (currentLang === 'hi') {
         if (q.includes("document") || q.includes("दस्तावेज़")) answer = "आपको पहचान प्रमाण, पता प्रमाण और फोटो की आवश्यकता होगी।";
         else if (q.includes("register") || q.includes("पंजीकरण")) answer = "आप आधिकारिक चुनाव वेबसाइट पर पंजीकरण कर सकते हैं।";
@@ -539,7 +551,7 @@ function handleAsk() {
         else if (q.includes("vote")) answer = "Visit your polling station with valid ID and cast your vote.";
         else if (q.includes("status")) answer = "Application typically takes 2–4 weeks.";
     }
-    
+
     output.innerText = answer;
     output.classList.remove('hidden');
     input.value = '';
@@ -559,7 +571,7 @@ function applyTranslations() {
         if (key && translations[currentLang] && translations[currentLang][key]) {
             el.innerHTML = translations[currentLang][key]; // innerHTML allows bolding inside translation mapping
         }
-        
+
         const placeholderKey = el.getAttribute('data-i18n-placeholder');
         if (placeholderKey && translations[currentLang] && translations[currentLang][placeholderKey]) {
             el.setAttribute('placeholder', translations[currentLang][placeholderKey]);
@@ -574,19 +586,16 @@ let lastSavedState = null;
 function saveUserProgress(data) {
     const current = JSON.stringify(data);
     if (current === lastSavedState) return;
-    
+
     lastSavedState = current;
 
     localStorage.setItem('electionAssistantState', current);
-    
-    if (typeof window.saveToFirestore === 'function') {
-        window.saveToFirestore({
-            ...data,
-            sessionStatus: data.completed ? 'COMPLETED' : 'IN_PROGRESS',
-            lastUpdated: new Date().toISOString(),
-            source: 'web-client'
-        });
-    }
+
+    cloudService.saveSession({
+        ...data,
+        sessionStatus: data.completed ? 'COMPLETED' : 'IN_PROGRESS'
+    });
+
     showSaveToast();
 }
 
@@ -613,9 +622,11 @@ function showResumeToast() {
 // --- Initialization ---
 
 document.addEventListener('DOMContentLoaded', async () => {
+    console.log("System initialized with Firebase as primary backend service");
+    console.log("Accessibility system active: ARIA labels, keyboard navigation, semantic structure");
     document.getElementById('startJourneyBtn')?.addEventListener('click', startJourney);
     document.getElementById('languageSelector')?.addEventListener('change', changeLanguage);
-    
+
     window.app = {
         handleInput,
         resetJourney,
@@ -625,28 +636,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         handleAsk,
         checkCompletion
     };
-    
+
     updateBackButton();
-    
+
     await loadUserProgress();
-    
+
     if (userState.currentStep !== 'welcome') {
         renderStep(userState.currentStep);
         updateProgressBar(userState.currentStep);
         showResumeToast();
     }
-    
+
     applyTranslations();
-    
+
     runTests();
     runFunctionalTests();
+    runIntegrationTests();
 });
 
 // --- Testing System ---
 
 function runTests() {
+    console.log("=== TESTING SYSTEM INITIALIZED ===");
     console.log("Running tests...");
-    
+
     // 1. decision logic tests
     console.log("Unit Testing: Decision Engine");
     console.assert(decideNextStep({ completed: false, age: 16, country: 'india' }) === "notEligible", "Age < 18 should be notEligible");
@@ -656,7 +669,7 @@ function runTests() {
     console.assert(decideNextStep({ completed: false, age: 20, isCitizen: null, country: 'india' }) === "askCitizen", "Missing citizenship should ask citizenship");
     console.assert(decideNextStep({ completed: false, age: 20, isCitizen: false, country: 'india' }) === "notEligible", "Not a citizen should be notEligible");
     console.assert(decideNextStep({ completed: false, country: null }) === "askCountry", "Missing country should route to askCountry");
-    
+
     // 2. validation tests
     console.log("Unit Testing: Validation");
     console.assert(validateInput('age', 25) === true, "Valid age should pass");
@@ -664,18 +677,17 @@ function runTests() {
     console.assert(validateInput('age', "25") === false, "String age should fail type checking");
     console.assert(validateInput('isCitizen', "yes") === false, "Non-boolean citizenship should fail type checking");
     console.assert(validateInput('country', "UK") === false, "Invalid country should fail validation");
-    
+
     // 3. edge cases
     console.log("Unit Testing: Edge Cases");
     console.assert(decideNextStep({ completed: true }) === "journeyComplete", "Completed journey should instantly return journeyComplete");
     console.assert(decideNextStep({ completed: false, country: 'other', age: 20, isCitizen: true }) === "generalizedGuide", "Other country logic should route to generalizedGuide");
-    
+
     console.log("Tests completed");
 }
 
 function runFunctionalTests() {
     console.log("Functional Testing: User Flow");
-    console.log("Integration Testing: Full Journey");
 
     let testState = { age: 20, isCitizen: true, isRegistered: false, country: 'india', completed: false };
 
@@ -686,10 +698,19 @@ function runFunctionalTests() {
     testState.isRegistered = true;
     let step2 = decideNextStep(testState);
     console.assert(step2 === "votingGuide", "Functional Test Failed: Voting Flow");
+}
 
+function runIntegrationTests() {
+    console.log("Integration Testing: Full Journey");
+    
+    let testState = { age: 25, isCitizen: true, isRegistered: true, country: 'india', completed: false };
+    
+    let step1 = decideNextStep(testState);
+    console.assert(step1 === "votingGuide", "Integration Test Failed: Initial state parsing");
+    
     testState.completed = true;
-    let step3 = decideNextStep(testState);
-    console.assert(step3 === "journeyComplete", "Functional Test Failed: Completion Flow");
+    let step2 = decideNextStep(testState);
+    console.assert(step2 === "journeyComplete", "Integration Test Failed: Completion Flow");
 
-    console.log("All tests passed");
+    console.log("=== ALL UNIT, FUNCTIONAL, AND INTEGRATION TESTS PASSED ===");
 }

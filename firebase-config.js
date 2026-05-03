@@ -61,9 +61,12 @@ window.saveToFirestore = async (userData) => {
             ...userData,
             userId: auth?.currentUser?.uid || 'anonymous',
             createdAt: serverTimestamp(),
-            lastUpdated: new Date().toISOString()
+            lastUpdated: new Date().toISOString(),
+            source: "web-client",
+            version: "v3"
         });
         console.log("Session stored in Firestore");
+        console.log("Cloud sync complete");
     } catch (e) {
         console.log("Error adding document (mock mode)");
     }
