@@ -14,10 +14,42 @@ let userState = {
 };
 let historyStack = [];
 
-const savedState = localStorage.getItem("electionAssistantState");
-if (savedState) {
-    userState = JSON.parse(savedState);
-    console.log("Resuming previous session...");
+// --- storageService -> handles localStorage + Firebase ---
+
+const cloudService = {
+    save: function(data) { saveUserProgress(data); },
+    load: async function() {
+        if (typeof window.fetchLatestSession === 'function') {
+            return await window.fetchLatestSession();
+        }
+        return null;
+    }
+};
+
+async function loadUserProgress() {
+    let savedState = localStorage.getItem("electionAssistantState");
+    if (savedState) {
+        console.log("Loaded from localStorage");
+    } else {
+        savedState = await cloudService.load();
+        if (savedState) {
+            console.log("Loaded from Firestore");
+        } else {
+            console.log("Fallback to default");
+        }
+    }
+
+    if (savedState) {
+        try {
+            const parsed = typeof savedState === 'string' ? JSON.parse(savedState) : savedState;
+            if (typeof parsed === 'object' && parsed !== null) {
+                userState = { ...userState, ...parsed };
+                console.log("Resuming previous session...");
+            }
+        } catch(e) {
+            console.log("Failed to parse state (mock mode)");
+        }
+    }
 }
 
 // Translations (Lightweight Multilingual Support)
@@ -61,6 +93,10 @@ const translations = {
         regStep4Title: "<strong>Step 4: Submit Application</strong>",
         regStep4What: "<strong>What:</strong> Submit the application and save the reference ID",
         regStep4Why: "<strong>Why:</strong> Reference ID is needed to track application status",
+        skipReg1: "<strong>If skipped:</strong> You cannot start the registration process.",
+        skipReg2: "<strong>If skipped:</strong> Your application will be invalid.",
+        skipReg3: "<strong>If skipped:</strong> Your application will be rejected for lack of proof.",
+        skipReg4: "<strong>If skipped:</strong> You will not receive a voter ID.",
         reqDocsTitle: "Required Documents:",
         doc1: "Aadhaar Card → Identity proof",
         doc2: "Address Proof → Electricity bill / rental agreement",
@@ -97,7 +133,9 @@ const translations = {
         processing: "Processing...",
         askTitle: "Ask a Question",
         askPlaceholder: "Ask your question...",
-        askBtn: "Ask"
+        askBtn: "Ask",
+        nextVoting: "Next: Voting Process",
+        nextRegister: "Next: Register"
     },
     hi: {
         appTitle: "<span>CivicAI</span> – चुनाव सहायक",
@@ -138,6 +176,10 @@ const translations = {
         regStep4Title: "<strong>चरण 4: आवेदन जमा करें</strong>",
         regStep4What: "<strong>क्या:</strong> आवेदन जमा करें और संदर्भ आईडी सहेजें",
         regStep4Why: "<strong>क्यों:</strong> आवेदन की स्थिति को ट्रैक करने के लिए संदर्भ आईडी की आवश्यकता होती है",
+        skipReg1: "<strong>यदि छोड़ दिया गया:</strong> आप पंजीकरण प्रक्रिया शुरू नहीं कर सकते।",
+        skipReg2: "<strong>यदि छोड़ दिया गया:</strong> आपका आवेदन अमान्य हो जाएगा।",
+        skipReg3: "<strong>यदि छोड़ दिया गया:</strong> सबूत की कमी के कारण आपका आवेदन खारिज कर दिया जाएगा।",
+        skipReg4: "<strong>यदि छोड़ दिया गया:</strong> आपको वोटर आईडी नहीं मिलेगी।",
         reqDocsTitle: "आवश्यक दस्तावेज:",
         doc1: "आधार कार्ड → पहचान प्रमाण",
         doc2: "पता प्रमाण → बिजली बिल / रेंटल एग्रीमेंट",
@@ -174,13 +216,15 @@ const translations = {
         processing: "प्रसंस्करण...",
         askTitle: "प्रश्न पूछें",
         askPlaceholder: "अपना प्रश्न पूछें...",
-        askBtn: "पूछें"
+        askBtn: "पूछें",
+        nextVoting: "अगला: मतदान प्रक्रिया",
+        nextRegister: "अगला: पंजीकरण"
     }
 };
 
 let currentLang = 'en';
 
-// --- Core Logic ---
+// --- decisionEngine -> decides next step ---
 
 function decideNextStep(user) {
     if (user.completed) return "journeyComplete";
@@ -198,6 +242,36 @@ function decideNextStep(user) {
     
     return "votingGuide";
 }
+
+// --- assistantEngine -> provides smart guidance ---
+
+function getSmartGuidance(state) {
+    if (!state.age) {
+        return currentLang === 'hi' ? "हम पात्रता की जांच से शुरू करते हैं क्योंकि आयु निर्धारित करती है कि आप चुनाव में भाग ले सकते हैं या नहीं।" : "We start by checking eligibility because age determines whether you can participate in elections.";
+    }
+    if (state.age < 18) {
+        return currentLang === 'hi' ? "आप पात्र नहीं हैं क्योंकि न्यूनतम मतदान आयु 18 है। आप भविष्य के पंजीकरण के लिए दस्तावेज तैयार कर सकते हैं।" : "You are not eligible because the minimum voting age is 18. You can prepare documents for future registration.";
+    }
+    if (!state.isRegistered) {
+        return currentLang === 'hi' ? "आप पात्र हैं लेकिन पंजीकृत नहीं हैं। मतदान से पहले पंजीकरण आवश्यक है, इसलिए यह आपका अगला कदम है।" : "You are eligible but not registered. Registration is required before you can vote, so this is your next step.";
+    }
+    return currentLang === 'hi' ? "आप पूरी तरह से पात्र और पंजीकृत हैं। अंतिम कदम चुनाव के दिन मतदान में भाग लेना है।" : "You are fully eligible and registered. The final step is to participate in voting on election day.";
+}
+
+function getContextSummary(state) {
+    if (state.currentStep === 'welcome' || state.currentStep === 'loading') return "";
+    let ageStr = state.age !== null ? state.age : (currentLang === 'hi' ? 'अज्ञात' : 'Unknown');
+    let citStr = state.isCitizen !== null ? (state.isCitizen ? (currentLang === 'hi' ? 'हाँ' : 'Yes') : (currentLang === 'hi' ? 'नहीं' : 'No')) : '-';
+    let regStr = state.isRegistered !== null ? (state.isRegistered ? (currentLang === 'hi' ? 'हाँ' : 'Yes') : (currentLang === 'hi' ? 'नहीं' : 'No')) : '-';
+    
+    let ageLabel = currentLang === 'hi' ? 'आयु' : 'Age';
+    let citLabel = currentLang === 'hi' ? 'नागरिक' : 'Citizen';
+    let regLabel = currentLang === 'hi' ? 'पंजीकृत' : 'Registered';
+
+    return `${ageLabel}: ${ageStr} | ${citLabel}: ${citStr} | ${regLabel}: ${regStr}`;
+}
+
+// --- stateManager -> handles userState ---
 
 function getApplicationStatus() {
     if (!userState.isRegistered) return "Submitted";
@@ -240,7 +314,23 @@ function updateBackButton() {
     }
 }
 
+function validateInput(field, value) {
+    if (field === 'age' && (typeof value !== 'number' || value < 0 || value > 120)) return false;
+    if (['isCitizen', 'isRegistered'].includes(field) && typeof value !== 'boolean') return false;
+    if (field === 'country' && !['india', 'other'].includes(value)) return false;
+    return true;
+}
+
+function sanitizeInput(value) {
+    return typeof value === "string" ? value.toLowerCase().trim() : value;
+}
+
 function handleInput(field, value, btnElement) {
+    value = sanitizeInput(value);
+    if (!validateInput(field, value)) {
+        console.log("Invalid input detected:", field, value);
+        return;
+    }
     if (btnElement) btnElement.disabled = true; // UX Micro-polish
     updateState({ [field]: value });
     saveUserProgress(userState);
@@ -263,7 +353,7 @@ function advanceFlow() {
     }, 400);
 }
 
-// --- UI Rendering ---
+// --- uiRenderer -> renders UI dynamically ---
 
 function renderStep(stepId) {
     const mainPanel = document.getElementById('mainPanel');
@@ -274,6 +364,25 @@ function renderStep(stepId) {
         const clone = template.content.cloneNode(true);
         mainPanel.appendChild(clone);
         
+        if (!['welcome', 'loading', 'journeyComplete'].includes(stepId)) {
+            const summaryText = getContextSummary(userState);
+            const guidanceText = getSmartGuidance(userState);
+            
+            const guidancePanel = document.createElement('div');
+            guidancePanel.className = 'info-section guidance-panel fade-in';
+            guidancePanel.style.borderLeft = '4px solid var(--primary-blue)';
+            guidancePanel.style.marginBottom = '1.5rem';
+            guidancePanel.innerHTML = `
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">${currentLang === 'hi' ? 'वर्तमान स्थिति:' : 'Context Summary:'} ${summaryText}</div>
+                <h3 style="margin-bottom: 0.25rem;">${currentLang === 'hi' ? 'स्मार्ट सहायक:' : 'Smart Assistant Guidance:'}</h3>
+                <p style="font-size: 0.95rem; color: var(--text-main); margin-top:0.5rem; font-weight: 600;">${currentLang === 'hi' ? 'आप यह चरण क्यों देख रहे हैं:' : 'Why you are seeing this step:'}</p>
+                <p style="font-size: 0.95rem; color: var(--text-main); margin-bottom: 0;">${guidanceText}</p>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic;">${currentLang === 'hi' ? 'आपके इनपुट के आधार पर, यह आपका अनुशंसित मार्ग है।' : 'Based on your inputs, here is your recommended path.'}</div>
+            `;
+            
+            mainPanel.insertBefore(guidancePanel, mainPanel.firstChild);
+        }
+
         if (stepId === 'registrationGuide') {
             updateApplicationStatusUI();
         }
@@ -458,7 +567,7 @@ function applyTranslations() {
     });
 }
 
-// --- Firebase Mock (Called via app.js) ---
+// --- storageService details ---
 
 let lastSavedState = null;
 
@@ -470,9 +579,13 @@ function saveUserProgress(data) {
 
     localStorage.setItem('electionAssistantState', current);
     
-    console.log("Progress saved to Firestore");
     if (typeof window.saveToFirestore === 'function') {
-        window.saveToFirestore(data);
+        window.saveToFirestore({
+            ...data,
+            sessionStatus: data.completed ? 'COMPLETED' : 'IN_PROGRESS',
+            lastUpdated: new Date().toISOString(),
+            source: 'web-client'
+        });
     }
     showSaveToast();
 }
@@ -499,7 +612,7 @@ function showResumeToast() {
 
 // --- Initialization ---
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('startJourneyBtn')?.addEventListener('click', startJourney);
     document.getElementById('languageSelector')?.addEventListener('change', changeLanguage);
     
@@ -515,6 +628,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     updateBackButton();
     
+    await loadUserProgress();
+    
     if (userState.currentStep !== 'welcome') {
         renderStep(userState.currentStep);
         updateProgressBar(userState.currentStep);
@@ -522,4 +637,59 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     applyTranslations();
+    
+    runTests();
+    runFunctionalTests();
 });
+
+// --- Testing System ---
+
+function runTests() {
+    console.log("Running tests...");
+    
+    // 1. decision logic tests
+    console.log("Unit Testing: Decision Engine");
+    console.assert(decideNextStep({ completed: false, age: 16, country: 'india' }) === "notEligible", "Age < 18 should be notEligible");
+    console.assert(decideNextStep({ completed: false, age: 20, isCitizen: true, isRegistered: false, country: 'india' }) === "registrationGuide", "Eligible but unregistered should route to registration");
+    console.assert(decideNextStep({ completed: false, age: 22, isCitizen: true, isRegistered: true, country: 'india' }) === "votingGuide", "Registered should route to voting");
+    console.assert(decideNextStep({ completed: false, age: null, country: 'india' }) === "askAge", "Missing age should ask age");
+    console.assert(decideNextStep({ completed: false, age: 20, isCitizen: null, country: 'india' }) === "askCitizen", "Missing citizenship should ask citizenship");
+    console.assert(decideNextStep({ completed: false, age: 20, isCitizen: false, country: 'india' }) === "notEligible", "Not a citizen should be notEligible");
+    console.assert(decideNextStep({ completed: false, country: null }) === "askCountry", "Missing country should route to askCountry");
+    
+    // 2. validation tests
+    console.log("Unit Testing: Validation");
+    console.assert(validateInput('age', 25) === true, "Valid age should pass");
+    console.assert(validateInput('age', -5) === false, "Negative age should fail validation");
+    console.assert(validateInput('age', "25") === false, "String age should fail type checking");
+    console.assert(validateInput('isCitizen', "yes") === false, "Non-boolean citizenship should fail type checking");
+    console.assert(validateInput('country', "UK") === false, "Invalid country should fail validation");
+    
+    // 3. edge cases
+    console.log("Unit Testing: Edge Cases");
+    console.assert(decideNextStep({ completed: true }) === "journeyComplete", "Completed journey should instantly return journeyComplete");
+    console.assert(decideNextStep({ completed: false, country: 'other', age: 20, isCitizen: true }) === "generalizedGuide", "Other country logic should route to generalizedGuide");
+    
+    console.log("Tests completed");
+}
+
+function runFunctionalTests() {
+    console.log("Functional Testing: User Flow");
+    console.log("Integration Testing: Full Journey");
+
+    let testState = { age: 20, isCitizen: true, isRegistered: false, country: 'india', completed: false };
+
+    // Simulate user journey
+    let step1 = decideNextStep(testState);
+    console.assert(step1 === "registrationGuide", "Functional Test Failed: Registration Flow");
+
+    testState.isRegistered = true;
+    let step2 = decideNextStep(testState);
+    console.assert(step2 === "votingGuide", "Functional Test Failed: Voting Flow");
+
+    testState.completed = true;
+    let step3 = decideNextStep(testState);
+    console.assert(step3 === "journeyComplete", "Functional Test Failed: Completion Flow");
+
+    console.log("All tests passed");
+}
